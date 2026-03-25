@@ -45,6 +45,7 @@
           [value]="regEmail"
           (input)="onRegEmailChange($event)"
           type="email"
+          [disabled]="isEditing"
           [class.invalid]="registerAttempted && !!registerErrors.email"
         >
         <div class="field-error" *ngIf="registerAttempted && registerErrors.email">{{registerErrors.email}}</div>
@@ -84,31 +85,54 @@
         <div class="field-error" *ngIf="registerAttempted && registerErrors.role">{{registerErrors.role}}</div>
       </div>
 
-      <button (click)="register()">Register</button>
+      <button (click)="register()">{{ isEditing ? 'Update' : 'Register' }}</button>
+      <button *ngIf="isEditing" class="secondary-btn" (click)="cancelEdit()">Cancel</button>
 
       <p class="switch">
         Already have an account?
         <span (click)="switchForm()">Login</span>
       </p>
 
-      <div *ngIf="hasValidated" class="table-wrapper">
-        <h3 class="table-title">Registered Accounts</h3>
-        <table class="user-table">
-          <thead>
-            <tr>
-              <th>Username</th>
-              <th>Email</th>
-              <th>Role</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let users of newuserList">
-              <td>{{users.username}}</td>
-              <td>{{users.email}}</td>
-              <td>{{users.role === 'student' ? 'Student' : 'Instructor'}}</td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="table-panel">
+        <div class="table-panel-header">
+          <h3 class="table-title">Registered Accounts</h3>
+          <div class="table-controls">
+            <input
+              class="search-input"
+              type="text"
+              placeholder="Search by name, email, or role..."
+              [value]="searchQuery"
+              (input)="onSearchChange($event)"
+            >
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="user-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let user of filteredUserList">
+                <td>{{user.username}}</td>
+                <td>{{user.email}}</td>
+                <td>{{user.role === 'student' ? 'Student' : 'Instructor'}}</td>
+                <td class="table-actions">
+                  <button class="action-btn edit-btn" (click)="startEdit(user)">Edit</button>
+                  <button class="action-btn delete-btn" (click)="deleteUser(user.email)">Delete</button>
+                </td>
+              </tr>
+              <tr *ngIf="filteredUserList.length === 0">
+                <td colspan="4" class="empty-state">No users found.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 

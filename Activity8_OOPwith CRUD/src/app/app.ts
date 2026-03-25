@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { usersModel } from './Models/usersModel';
+import { UserService } from './userService';
 
 @Component({
   selector: 'app-root',
@@ -12,6 +13,11 @@ import { usersModel } from './Models/usersModel';
 export class App {
 
   protected readonly title = signal('login');
+
+  constructor(private readonly userService: UserService) {
+    this.refreshUsers();
+    this.applySearch();
+  }
 
   // Template switch
   public isLogin: boolean = true;
@@ -28,10 +34,17 @@ export class App {
   // Feedback + view state
   public message: string = '';
   public newuserList: usersModel[] = [];
+  public filteredUserList: usersModel[] = [];
+  // Used to show status message only (table is always visible in Register view)
   public hasValidated: boolean = false;
 
   public loginAttempted: boolean = false;
   public registerAttempted: boolean = false;
+
+  // Registration CRUD UI state
+  public searchQuery: string = '';
+  public isEditing: boolean = false;
+  public editingEmail: string = '';
 
   public loginErrors: { email: string; password: string } = { email: '', password: '' };
   public registerErrors: { email: string; username: string; password: string; role: string } = {
@@ -87,6 +100,9 @@ export class App {
     this.usernameReg = '';
     this.regPassword = '';
     this.role = 'student';
+
+    this.isEditing = false;
+    this.editingEmail = '';
 
     // Reset validation state
     this.loginAttempted = false;
@@ -145,53 +161,96 @@ export class App {
     }
   }
 
-  register(){
+  public onSearchChange(event: Event) {
+    const value = (event.target as HTMLInputElement).value;
+    this.searchQuery = value;
+    this.applySearch();
+  }
+
+  public startEdit(user: usersModel) {
+    this.isEditing = true;
+    this.editingEmail = user.email;
+
+    this.regEmail = user.email;
+    this.usernameReg = user.username;
+    this.regPassword = user.password;
+    this.role = user.role;
+
+    this.message = '';
+    this.registerAttempted = false;
+    this.registerErrors = { email: '', username: '', password: '', role: '' };
+  }
+
+  public cancelEdit() {
+    this.isEditing = false;
+    this.editingEmail = '';
+
+    this.regEmail = '';
+    this.usernameReg = '';
+    this.regPassword = '';
+    this.role = 'student';
+
+    this.registerAttempted = false;
+    this.registerErrors = { email: '', username: '', password: '', role: '' };
+    this.message = '';
+  }
+
+  public deleteUser(email: string) {
+    const result = this.userService.deleteUser(email);
+    this.message = result.message;
+
+    if (result.ok) {
+      if (this.isEditing && this.editingEmail === email) this.cancelEdit();
+      this.refreshUsers();
+      this.applySearch();
+      this.hasValidated = true;
+    }
+  }
+
+  // Keeping the old template method name as a wrapper for safety.
+  public register() {
+    this.submit();
+  }
+
+  public submit() {
     this.registerAttempted = true;
     this.registerErrors = { email: '', username: '', password: '', role: '' };
     this.message = '';
 
-    const email = this.regEmail.trim();
-    const username = this.usernameReg.trim();
-    const password = this.regPassword;
-
-    this.registerErrors.email = this.getEmailError(email);
-    this.registerErrors.username = this.getUsernameError(username);
-    this.registerErrors.password = this.getPasswordError(password);
-    this.registerErrors.role = this.getRoleError(this.role);
-
-    if (
-      this.registerErrors.email ||
-      this.registerErrors.username ||
-      this.registerErrors.password ||
-      this.registerErrors.role
-    ) {
-      return;
-    }
-
-    const alreadyExists = this.newuserList.some(u => u.email === email);
-    if(alreadyExists){
-      this.registerErrors.email = "This email is already registered.";
-      return;
-    }
-
-    const newUser: usersModel = {
-      username,
-      email,
-      password,
+    const input = {
+      username: this.usernameReg.trim(),
+      email: this.regEmail.trim(),
+      password: this.regPassword,
       role: this.role
     };
 
-    this.newuserList.push(newUser);
-    this.hasValidated = true;
-    this.message = "Registration successful";
+    const result = this.isEditing
+      ? this.userService.updateUser(this.editingEmail, input)
+      : this.userService.registerUser(input);
 
-    // Clear inputs for the next registration
+    if (!result.ok) {
+      this.registerErrors = result.errors;
+      this.message = result.message;
+      return;
+    }
+
+    this.message = result.message;
+    this.hasValidated = true;
+
+    // Clear form after successful add/update
+    this.isEditing = false;
+    this.editingEmail = '';
+
     this.regEmail = '';
     this.usernameReg = '';
     this.regPassword = '';
+    this.role = 'student';
 
-    // Clear field errors after success
+    this.registerAttempted = false;
     this.registerErrors = { email: '', username: '', password: '', role: '' };
+
+    this.refreshUsers();
+    this.applySearch();
   }
 
   Validate(){
@@ -217,6 +276,15 @@ export class App {
     }
 
     this.message = user.role === 'student' ? 'Logged in as Student' : 'Logged in as Instructor';
+  }
+
+  private refreshUsers() {
+    this.newuserList = this.userService.getAllUsers();
+    this.hasValidated = this.newuserList.length > 0;
+  }
+
+  private applySearch() {
+    this.filteredUserList = this.userService.searchUsers(this.searchQuery);
   }
 
 }
