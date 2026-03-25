@@ -2,11 +2,12 @@
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
   "cli": {
-    "packageManager": "npm"
+    "packageManager": "npm",
+    "analytics": "a1364166-6b78-44e6-a8ff-f3489a5dfbdd"
   },
   "newProjectRoot": "projects",
   "projects": {
-    "Activity6": {
+    "My_Login_Form": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -29,9 +30,6 @@
             ],
             "server": "src/main.server.ts",
             "outputMode": "server",
-            "security": {
-              "allowedHosts": []
-            },
             "ssr": {
               "entry": "src/server.ts"
             }
@@ -64,10 +62,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "Activity6:build:production"
+              "buildTarget": "My_Login_Form:build:production"
             },
             "development": {
-              "buildTarget": "Activity6:build:development"
+              "buildTarget": "My_Login_Form:build:development"
             }
           },
           "defaultConfiguration": "development"
